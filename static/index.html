@@ -1,75 +1,428 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Event Registration</title>
-  <style>
-    body { font-family: sans-serif; max-width: 500px; margin: 40px auto; }
-    .sub-event { border: 1px solid #ccc; padding: 10px; margin: 10px 0; border-radius: 6px; }
-    button { padding: 8px 12px; cursor: pointer; }
-    input { padding: 6px; margin: 4px 0; width: 100%; box-sizing: border-box; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Annual Tech Fest — Registration</title>
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --paper: #faf8f5;
+    --accent: #7c5cbf;
+    --accent-dark: #5f3fa0;
+    --accent-dim: #a68ed4;
+    --success: #1a7a4c;
+    --success-bg: #e8f5ee;
+    --error: #c73e3e;
+    --error-bg: #fdeeee;
+    --line: #e3ddd3;
+    --mono: "SF Mono", "Cascadia Code", "Consolas", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    background:
+      radial-gradient(circle, #e3ddd3 1px, transparent 1px) 0 0/22px 22px,
+      var(--paper);
+  }
+
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 28px 20px 90px;
+    line-height: 1.5;
+  }
+
+  .console-bar {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent-dark);
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .console-bar .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #b8b0a0;
+    margin-right: 6px;
+  }
+  .console-bar .dot.online { background: var(--success); }
+  .console-bar .dot.offline { background: var(--error); }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--accent-dark);
+    margin-bottom: 4px;
+  }
+
+  h1 {
+    font-size: 27px;
+    margin: 0 0 26px;
+    letter-spacing: -0.01em;
+  }
+
+  h2 {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #888;
+    margin: 32px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  h2::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .sub-event {
+    border: 1px solid var(--line);
+    background: white;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .sub-event:hover { border-color: var(--accent-dim); }
+  .sub-event.selected {
+    border-color: var(--accent);
+    background: #f5f1fb;
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .sub-event.full { opacity: 0.55; cursor: not-allowed; }
+  .sub-event.full:hover { border-color: var(--line); }
+
+  .se-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .se-top .name { font-weight: 600; font-size: 16px; }
+  .se-top .id-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #aaa;
+  }
+  .meta { font-size: 13px; color: #888; margin-top: 3px; }
+
+  .capacity-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 9px;
+  }
+  .bar-track {
+    flex: 1;
+    height: 5px;
+    background: #eee6f5;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+  .bar-fill.full-fill { background: var(--error); }
+  .capacity-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #999;
+    white-space: nowrap;
+  }
+
+  .empty, .loading {
+    color: #999;
+    font-size: 14px;
+    padding: 18px 0;
+    font-family: var(--mono);
+  }
+
+  form { margin-top: 6px; }
+
+  input {
+    width: 100%;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 15px;
+    background: white;
+    font-family: inherit;
+  }
+  input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,92,191,0.15);
+  }
+
+  button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover:not(:disabled) { background: var(--accent-dark); }
+  button:disabled { background: #d8d2c8; cursor: not-allowed; }
+
+  .status {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    display: none;
+  }
+  .status.show { display: block; }
+  .status.success { background: var(--success-bg); color: var(--success); border: 1px solid #b8e0c8; }
+  .status.error { background: var(--error-bg); color: var(--error); border: 1px solid #f0c2c2; }
+  .status .title { font-weight: 700; margin-bottom: 2px; }
+  .status .code {
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-top: 8px;
+    background: rgba(0,0,0,0.05);
+    padding: 6px 9px;
+    border-radius: 5px;
+    display: inline-block;
+    letter-spacing: 0.03em;
+  }
+
+  .log {
+    margin-top: 32px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #999;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  .log-line { padding: 2px 0; }
+  .log-line .t { color: #bbb; margin-right: 8px; }
+</style>
 </head>
 <body>
-  <h1>Available Sub-Events</h1>
-  <div id="sub-events-list">Loading...</div>
+
+  <div class="console-bar">
+    <span><span class="dot" id="conn-dot"></span><span id="conn-text">connecting…</span></span>
+    <span id="clock"></span>
+  </div>
+
+  <div class="eyebrow">&gt;&gt; registration_system</div>
+  <h1>Annual Tech Fest</h1>
+
+  <h2>Sub-events</h2>
+  <div id="sub-events-list" class="loading">fetching sub-events…</div>
 
   <h2>Register</h2>
-  <input id="name" placeholder="Your name">
-  <input id="usn" placeholder="Your USN">
-  <div id="message"></div>
+  <form id="reg-form" onsubmit="return false;">
+    <input id="name" placeholder="Full name" autocomplete="name">
+    <input id="usn" placeholder="USN" autocomplete="off">
+    <button id="submit-btn" onclick="register()">Register</button>
+  </form>
 
-  <script>
-    const API_URL = "https://seat-booking-cbjp.onrender.com";
-    let selectedSubEventId = null;
+  <div id="status" class="status"></div>
 
-    async function loadSubEvents() {
-      const res = await fetch(`${API_URL}/events/1/sub_events`);
+  <div class="log" id="log">
+    <div class="log-line"><span class="t">[boot]</span>page ready</div>
+  </div>
+
+<script>
+  const API_URL = "https://seat-booking-cbjp.onrender.com";
+  const EVENT_ID = 1;
+  let selectedSubEventId = null;
+  let selectedSubEventName = null;
+
+  const listEl = document.getElementById("sub-events-list");
+  const statusEl = document.getElementById("status");
+  const submitBtn = document.getElementById("submit-btn");
+  const logEl = document.getElementById("log");
+  const connDot = document.getElementById("conn-dot");
+  const connText = document.getElementById("conn-text");
+  const clockEl = document.getElementById("clock");
+
+  function tick() {
+    clockEl.textContent = new Date().toLocaleTimeString([], { hour12: false });
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  function log(msg) {
+    const time = new Date().toLocaleTimeString([], { hour12: false });
+    const line = document.createElement("div");
+    line.className = "log-line";
+    line.innerHTML = `<span class="t">[${time}]</span>${msg}`;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function setConnection(ok) {
+    connDot.className = "dot " + (ok ? "online" : "offline");
+    connText.textContent = ok ? "api connected" : "api unreachable";
+  }
+
+  function showStatus(kind, title, message, code) {
+    statusEl.className = `status show ${kind}`;
+    statusEl.innerHTML = `<div class="title">${title}</div><div>${message}</div>` +
+      (code ? `<div class="code">ref: ${code}</div>` : "");
+  }
+
+  function clearStatus() {
+    statusEl.className = "status";
+    statusEl.innerHTML = "";
+  }
+
+  function genConfirmationCode() {
+    return "TF-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+  }
+
+  async function loadSubEvents() {
+    try {
+      const res = await fetch(`${API_URL}/events/${EVENT_ID}/sub_events`);
+      if (!res.ok) throw new Error("server error");
       const subEvents = await res.json();
-      const container = document.getElementById("sub-events-list");
-      container.innerHTML = "";
-      subEvents.forEach(se => {
-        const div = document.createElement("div");
-        div.className = "sub-event";
-        div.innerHTML = `<b>${se.name}</b> (${se.venue}) — max ${se.max_participants}
-          <br><button onclick="selectSubEvent(${se.id})">Select</button>`;
-        container.appendChild(div);
-      });
-    }
+      setConnection(true);
+      log(`fetched ${subEvents.length} sub-event(s)`);
 
-    function selectSubEvent(id) {
-      selectedSubEventId = id;
-      document.getElementById("message").textContent = `Selected sub-event ${id}`;
-    }
-
-    async function register() {
-      const name = document.getElementById("name").value;
-      const usn = document.getElementById("usn").value;
-      const messageEl = document.getElementById("message");
-
-      if (!selectedSubEventId) {
-        messageEl.textContent = "Pick a sub-event first.";
+      if (subEvents.length === 0) {
+        listEl.className = "empty";
+        listEl.textContent = "no sub-events open yet — check back soon";
         return;
       }
 
+      listEl.className = "";
+      listEl.innerHTML = "";
+      subEvents.forEach(se => {
+        const filled = se.registered_count ?? 0;
+        const max = se.max_participants;
+        const pct = max > 0 ? Math.min(100, Math.round((filled / max) * 100)) : 0;
+        const isFull = filled >= max;
+
+        const div = document.createElement("div");
+        div.className = "sub-event" + (isFull ? " full" : "");
+        div.id = `se-${se.id}`;
+        div.innerHTML = `
+          <div class="se-top">
+            <div class="name">${se.name}</div>
+            <div class="id-tag">#${se.id}</div>
+          </div>
+          <div class="meta">${se.venue || "venue tba"}</div>
+          <div class="capacity-row">
+            <div class="bar-track"><div class="bar-fill${isFull ? " full-fill" : ""}" style="width:${pct}%"></div></div>
+            <div class="capacity-label">${isFull ? "FULL" : `${filled}/${max}`}</div>
+          </div>
+        `;
+        if (!isFull) div.onclick = () => selectSubEvent(se.id, se.name);
+        listEl.appendChild(div);
+      });
+    } catch (err) {
+      setConnection(false);
+      listEl.className = "empty";
+      listEl.textContent = "couldn't reach the server — try refreshing";
+      log("fetch failed");
+    }
+  }
+
+  function selectSubEvent(id, name) {
+    document.querySelectorAll(".sub-event").forEach(el => el.classList.remove("selected"));
+    document.getElementById(`se-${id}`).classList.add("selected");
+    selectedSubEventId = id;
+    selectedSubEventName = name;
+    clearStatus();
+    log(`selected "${name}" (#${id})`);
+  }
+
+  async function register() {
+    clearStatus();
+
+    const name = document.getElementById("name").value.trim();
+    const usn = document.getElementById("usn").value.trim();
+
+    if (!selectedSubEventId) {
+      showStatus("error", "Pick a sub-event", "Select one from the list above before registering.");
+      return;
+    }
+    if (!name || !usn) {
+      showStatus("error", "Missing details", "Enter both your name and USN.");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "registering…";
+    log(`submitting registration for ${usn}`);
+
+    try {
       const participantRes = await fetch(`${API_URL}/participants`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, usn })
       });
+
+      if (!participantRes.ok) {
+        const errData = await participantRes.json().catch(() => ({}));
+        if (participantRes.status === 400 || participantRes.status === 409 ||
+            (errData.detail && String(errData.detail).toLowerCase().includes("usn"))) {
+          throw new Error("That USN is already registered. Use your own USN once per event.");
+        }
+        throw new Error("Couldn't create your registration. Please try again.");
+      }
       const participant = await participantRes.json();
 
-      const regRes = await fetch(`${API_URL}/sub_events/${selectedSubEventId}/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ participant_id: participant.participant_id })
-      });
+     const idempotencyKey = crypto.randomUUID();
+const regRes = await fetch(`${API_URL}/sub_events/${selectedSubEventId}/register`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ participant_id: participant.participant_id, idempotency_key: idempotencyKey })
+});
       const result = await regRes.json();
-      messageEl.textContent = JSON.stringify(result);
+
+      if (result.status === "registered") {
+        const code = genConfirmationCode();
+        showStatus("success", "You're registered!",
+          `${name}, you're confirmed for "${selectedSubEventName}".`, code);
+        log(`registration confirmed — ${code}`);
+        document.getElementById("reg-form").reset();
+        selectedSubEventId = null;
+        loadSubEvents();
+      } else if (result.status === "rejected" && result.reason === "full") {
+        showStatus("error", "This sub-event is full",
+          `"${selectedSubEventName}" has reached its participant limit. Try another sub-event.`);
+        log("registration rejected — full");
+        loadSubEvents();
+      } else {
+        showStatus("error", "Registration failed", "Something unexpected happened. Please try again.");
+        log("registration failed — unknown reason");
+      }
+    } catch (err) {
+      showStatus("error", "Registration failed", err.message || "Please check your connection and try again.");
+      log("registration failed — " + (err.message || "network error"));
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Register";
     }
+  }
 
-    loadSubEvents();
-  </script>
-
-  <button onclick="register()">Register</button>
+  loadSubEvents();
+</script>
 </body>
 </html>

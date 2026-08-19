@@ -43,7 +43,14 @@ def list_sub_events(event_id: int):
     conn = get_conn()
     cur = conn.cursor()
     cur.execute(
-        "SELECT id, name, venue, max_participants FROM sub_events WHERE event_id = %s",
+        """
+        SELECT se.id, se.name, se.venue, se.max_participants,
+               COUNT(r.id) AS registered_count
+        FROM sub_events se
+        LEFT JOIN registrations r ON r.sub_event_id = se.id
+        WHERE se.event_id = %s
+        GROUP BY se.id
+        """,
         (event_id,),
     )
     results = cur.fetchall()
@@ -87,6 +94,7 @@ def create_participant(participant: ParticipantCreate):
     return {"participant_id": new_id, "status": "created"}
 class RegistrationCreate(BaseModel):
     participant_id: int
+    idempotency_key: str
 
 @app.post("/sub_events/{sub_event_id}/register")
 def register(sub_event_id: int, reg: RegistrationCreate):
@@ -94,7 +102,18 @@ def register(sub_event_id: int, reg: RegistrationCreate):
     cur = conn.cursor()
 
     try:
-        # Lock this sub_event's row so concurrent requests queue up
+        # Check if this exact request was already processed before
+        cur.execute(
+            "SELECT id FROM registrations WHERE idempotency_key = %s",
+            (reg.idempotency_key,),
+        )
+        existing = cur.fetchone()
+        if existing:
+            conn.rollback()
+            cur.close()
+            conn.close()
+            return {"status": "registered", "note": "already processed (duplicate request)"}
+
         cur.execute(
             "SELECT max_participants FROM sub_events WHERE id = %s FOR UPDATE",
             (sub_event_id,),
@@ -115,8 +134,8 @@ def register(sub_event_id: int, reg: RegistrationCreate):
             return {"status": "rejected", "reason": "full"}
 
         cur.execute(
-            "INSERT INTO registrations (participant_id, sub_event_id) VALUES (%s, %s)",
-            (reg.participant_id, sub_event_id),
+            "INSERT INTO registrations (participant_id, sub_event_id, idempotency_key) VALUES (%s, %s, %s)",
+            (reg.participant_id, sub_event_id, reg.idempotency_key),
         )
         conn.commit()
         cur.close()
