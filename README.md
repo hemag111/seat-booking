@@ -1,86 +1,66 @@
-# Annual Tech Fest — Registration System
+Annual Tech Fest — Seat Booking & Registration System
 
-A sub-event registration API (FastAPI + PostgreSQL) built to solve a real
-concurrency problem: preventing overbooking when many people try to
-register for a limited-capacity sub-event at the same time.
+A full-stack event registration system built for a college tech fest. Attendees browse open sub-events, see live seat availability, and register with real-time capacity checks — no overbooking, no duplicate USN entries.
 
-**Live demo:** https://seat-booking-cbjp.onrender.com
-**API docs:** https://seat-booking-cbjp.onrender.com/docs
+Live demo: https://seat-booking-cbjp.onrender.com (replace with your frontend URL if hosted separately)
 
-## The problem
+Features
+Browse all sub-events under a fest with venue, capacity, and live registration counts
+Visual capacity bar per sub-event (fills up as seats are taken, locks when full)
+One-form registration flow: name + USN → participant creation → seat registration
+Duplicate-registration protection (a USN can't register twice for the same event)
+Full-capacity handling with clear rejection messaging instead of silent failure
+Connection status indicator and lightweight event log for debugging/demo purposes
+Zero build step on the frontend — plain HTML/CSS/JS, deployable anywhere static files are served
+Tech Stack
 
-A naive "check capacity, then insert" registration flow has a race
-condition: under concurrent requests, multiple requests can all read
-the current registration count *before* any of them writes back,
-letting all of them pass the capacity check — resulting in overbooking.
+Backend
 
-## Proof
+Python 3 + FastAPI
+PostgreSQL (via psycopg2 — raw SQL, no ORM)
+Deployed on Render
 
-Using a custom async load-testing script (`test_concurrency.py`)
-firing 20 simultaneous registration requests at a sub-event with
-`max_participants = 2`:
+Frontend
 
-| | Before fix | After fix |
-|---|---|---|
-| Concurrent requests | 20 | 20 |
-| Capacity | 2 | 2 |
-| Successful registrations | 20 (overbooked) | 2 (correct) |
+Vanilla HTML/CSS/JavaScript (no framework, no build tooling)
+fetch for all API calls, rendered client-side
+API Endpoints
+Method	Endpoint	Description
+GET	/events/{event_id}/sub_events	List sub-events for an event, with live registration counts
+POST	/participants	Create a participant (name + USN)
+POST	/sub_events/{sub_event_id}/register	Register a participant into a sub-event (enforces capacity)
+Project Structure
+seat-booking/
+├── main.py              # FastAPI app — routes, DB queries
+├── static/
+│   └── index.html       # Frontend — registration UI
+├── requirements.txt
+└── README.md
+Running Locally
+bash
+# 1. Clone the repo
+git clone https://github.com/<your-username>/seat-booking.git
+cd seat-booking
 
-## The fix
-
-`SELECT ... FOR UPDATE` — a row-level lock on the sub-event row inside
-the registration transaction. Concurrent requests targeting the same
-sub-event are serialized by Postgres at the lock, so the
-check-then-insert sequence becomes effectively atomic per row.
-
-## Idempotency
-
-If a client's network drops after a registration succeeds but before
-the response arrives, a naive retry could create a duplicate
-registration. Each registration request carries a client-generated
-`idempotency_key`; the server checks for an existing registration
-with that key before processing, and returns the original result on
-a repeat instead of inserting again.
-
-## Stack
-
-- **Backend:** FastAPI (Python)
-- **Database:** PostgreSQL (Supabase)
-- **Frontend:** Plain HTML/CSS/JS — live capacity bars, real-time
-  connection status, activity log
-- **Deployment:** Render (API), Supabase (database)
-- **Testing:** Custom async concurrency test using `httpx` + `asyncio`
-
-## Schema
-
-- `events` — top-level event (e.g. "Annual Tech Fest")
-- `sub_events` — individual activities under an event, each with a
-  `max_participants` capacity
-- `participants` — registrants (name, USN)
-- `registrations` — links a participant to a sub-event, with a
-  `UNIQUE(participant_id, sub_event_id)` constraint and an
-  `idempotency_key` for safe retries
-
-## Running locally
-
-python -m venv venv
-venv\Scripts\activate # Windows
+# 2. Install dependencies
 pip install -r requirements.txt
 
+# 3. Set your database connection (adjust to your setup)
+export DATABASE_URL=postgresql://user:password@localhost:5432/seatbooking
 
-Create a `.env` file:
-
-DATABASE_URL=postgresql://...your Supabase connection string...
-
-
-Run:
-
+# 4. Run the server
 uvicorn main:app --reload
 
+# 5. Open the app
+# http://127.0.0.1:8000
+Deployment
 
-## Testing the concurrency fix
+Deployed on Render (web service, auto-deploys from the main branch). Environment variables (DB connection string, etc.) are configured in the Render dashboard rather than committed to the repo.
 
-python test_concurrency.py
+Possible Next Steps
+Add admin view for creating/editing sub-events without touching the DB directly
+Email confirmation on successful registration
+Rate limiting / basic bot protection on the registration endpoint
+Move frontend to a small framework if the UI grows past a single page
 
-Fires 20 concurrent registration requests at a test sub-event and
-reports how many succeeded vs. were correctly rejected.
+Built solo as a registration system for a college tech fest, handling live seat availability and concurrent registrations.
