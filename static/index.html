@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Event Registration</title>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 40px auto; }
+    .sub-event { border: 1px solid #ccc; padding: 10px; margin: 10px 0; border-radius: 6px; }
+    button { padding: 8px 12px; cursor: pointer; }
+    input { padding: 6px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <h1>Available Sub-Events</h1>
+  <div id="sub-events-list">Loading...</div>
+
+  <h2>Register</h2>
+  <input id="name" placeholder="Your name">
+  <input id="usn" placeholder="Your USN">
+  <div id="message"></div>
+
+  <script>
+    const API_URL = "https://seat-booking-cbjp.onrender.com";
+    let selectedSubEventId = null;
+
+    async function loadSubEvents() {
+      const res = await fetch(`${API_URL}/events/1/sub_events`);
+      const subEvents = await res.json();
+      const container = document.getElementById("sub-events-list");
+      container.innerHTML = "";
+      subEvents.forEach(se => {
+        const div = document.createElement("div");
+        div.className = "sub-event";
+        div.innerHTML = `<b>${se.name}</b> (${se.venue}) — max ${se.max_participants}
+          <br><button onclick="selectSubEvent(${se.id})">Select</button>`;
+        container.appendChild(div);
+      });
+    }
+
+    function selectSubEvent(id) {
+      selectedSubEventId = id;
+      document.getElementById("message").textContent = `Selected sub-event ${id}`;
+    }
+
+    async function register() {
+      const name = document.getElementById("name").value;
+      const usn = document.getElementById("usn").value;
+      const messageEl = document.getElementById("message");
+
+      if (!selectedSubEventId) {
+        messageEl.textContent = "Pick a sub-event first.";
+        return;
+      }
+
+      const participantRes = await fetch(`${API_URL}/participants`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, usn })
+      });
+      const participant = await participantRes.json();
+
+      const regRes = await fetch(`${API_URL}/sub_events/${selectedSubEventId}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ participant_id: participant.participant_id })
+      });
+      const result = await regRes.json();
+      messageEl.textContent = JSON.stringify(result);
+    }
+
+    loadSubEvents();
+  </script>
+
+  <button onclick="register()">Register</button>
+</body>
+</html>

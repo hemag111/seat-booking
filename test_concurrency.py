@@ -2,8 +2,8 @@ import time
 import asyncio
 import httpx
 
-BASE_URL = "http://localhost:8000"
-SUB_EVENT_ID = 4 # change this to your fresh, empty sub_event's id
+BASE_URL = "https://seat-booking-cbjp.onrender.com"
+SUB_EVENT_ID = 6# change this to your fresh, empty sub_event's id
 NUM_REQUESTS = 20
 
 
@@ -13,6 +13,7 @@ async def create_participant(client, i):
         f"{BASE_URL}/participants",
         json={"name": f"racer_{i}", "usn": f"RACE{unique_suffix}"},
     )
+    print(res.status_code, res.json())  # ADD THIS LINE temporarily
     return res.json()["participant_id"]
 
 async def attempt_register(client, participant_id):
@@ -24,7 +25,7 @@ async def attempt_register(client, participant_id):
 
 
 async def main():
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=30.0) as client:
         print(f"Creating {NUM_REQUESTS} test participants...")
         participant_ids = []
         for i in range(NUM_REQUESTS):

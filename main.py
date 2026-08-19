@@ -1,5 +1,6 @@
 from dotenv import load_dotenv
 load_dotenv()
+from fastapi.staticfiles import StaticFiles
 import os
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -7,6 +8,14 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 app = FastAPI()
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 DATABASE_URL = os.environ["DATABASE_URL"]
 
 def get_conn():
@@ -119,3 +128,4 @@ def register(sub_event_id: int, reg: RegistrationCreate):
         cur.close()
         conn.close()
         return {"status": "error", "detail": str(e)}
+app.mount("/", StaticFiles(directory="static", html=True), name="static")
